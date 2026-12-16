@@ -773,3 +773,22 @@ html body .wrap #user-system-settings-section .system-password-editor .system-pa
 html body .wrap #user-anomaly-section .hist-table td.hist-period{white-space:nowrap}
 html body .wrap #user-anomaly-section .hist-table [data-hist-act="delete"]:not(:hover):not(:focus-visible){color:var(--ui-text-3)!important}
 html body .wrap #user-anomaly-section .hist-table [data-hist-act="delete"]:is(:hover,:focus-visible){color:#b42318!important;border-color:#fecdca!important;background:#fef3f2!important}
+
+.sidebar-help-drawer .repo-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 6px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+  text-decoration: none;
+  text-align: center;
+  line-height: 1.4;
+}
+.sidebar-help-drawer .repo-link svg { margin-bottom: 20px; }
+.sidebar-help-drawer .repo-link strong { font-size: 18px; font-weight: 700; }
+.sidebar-help-drawer .repo-link span { margin-top: 6px; color: #7487a3; font: 500 15px/1.4 "Segoe UI", sans-serif; }
+.sidebar-help-drawer .repo-link:hover { background: #f1f5fa; }
+.sidebar-help-drawer .repo-link:focus-visible { outline: 2px solid #3565ad; outline-offset: 2px; }
