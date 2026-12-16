@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.key
+*.aes
+.env
+*.log
+运行日志/
+新闻网站/var/
+新闻网站/runtime_data/
+新闻网站/country_data/
+新闻网站/models/
+新闻网站/*.db*
+新闻网站/*.json
+!新闻网站/nli_calibration.json
