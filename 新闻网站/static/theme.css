@@ -775,20 +775,16 @@ html body .wrap #user-anomaly-section .hist-table [data-hist-act="delete"]:not(:
 html body .wrap #user-anomaly-section .hist-table [data-hist-act="delete"]:is(:hover,:focus-visible){color:#b42318!important;border-color:#fecdca!important;background:#fef3f2!important}
 
 .sidebar-help-drawer .repo-link {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  justify-self: center;
   align-items: center;
-  padding: 14px 6px;
-  margin-bottom: 10px;
-  border-radius: 12px;
-  background: #fff;
-  color: #0f172a;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  color: #68778d;
+  font: 400 12px/16px "Segoe UI", sans-serif;
   text-decoration: none;
-  text-align: center;
-  line-height: 1.4;
+  border-radius: 6px;
 }
-.sidebar-help-drawer .repo-link svg { margin-bottom: 20px; }
-.sidebar-help-drawer .repo-link strong { font-size: 18px; font-weight: 700; }
-.sidebar-help-drawer .repo-link span { margin-top: 6px; color: #7487a3; font: 500 15px/1.4 "Segoe UI", sans-serif; }
-.sidebar-help-drawer .repo-link:hover { background: #f1f5fa; }
+.sidebar-help-drawer .repo-link:hover { color: #334155; background: #edf1f6; }
 .sidebar-help-drawer .repo-link:focus-visible { outline: 2px solid #3565ad; outline-offset: 2px; }
