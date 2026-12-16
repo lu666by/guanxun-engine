@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+try:
+    import gx_native
+except ModuleNotFoundError as exc:
+    if exc.name != 'gx_native':
+        raise
+    gx_native = None
+
+
 import difflib
 import json
 import re
@@ -468,6 +476,9 @@ def titles_look_like_duplicates(title_a: str, title_b: str) -> bool:
     if not tokens_a or not tokens_b:
         return max(ratio, primary_ratio) >= 0.82
     intersection = len(tokens_a & tokens_b)
+    if gx_native is not None:
+        union = len(tokens_a) + len(tokens_b) - intersection
+        return gx_native.is_duplicate(ratio, primary_ratio, intersection, union, 0, True)
     union = len(tokens_a | tokens_b)
     jaccard = (intersection / union) if union else 0.0
     if max(ratio, primary_ratio) >= 0.86:
@@ -513,6 +524,9 @@ def event_texts_look_like_duplicates(row_a: dict[str, Any], row_b: dict[str, Any
 
     title_overlap = len(title_tokens_a & title_tokens_b)
     intersection = len(tokens_a & tokens_b)
+    if gx_native is not None:
+        union = len(tokens_a) + len(tokens_b) - intersection
+        return gx_native.is_duplicate(ratio, 0., intersection, union, title_overlap, False)
     union = len(tokens_a | tokens_b)
     jaccard = (intersection / union) if union else 0.0
     if ratio >= 0.88:
@@ -546,24 +560,31 @@ def build_ai_dedupe_candidate_clusters(rows: list[dict[str, Any]]) -> list[list[
         if root_left != root_right:
             parent[root_right] = root_left
 
-    for left in range(len(rows)):
-        left_row = rows[left]
-        left_brands = dedupe_brand_keys(left_row)
-        left_date = published_date_key(left_row)
-        if not left_brands or not left_date:
-            continue
-        for right in range(left + 1, len(rows)):
-            right_row = rows[right]
-            right_brands = dedupe_brand_keys(right_row)
-            right_date = published_date_key(right_row)
-            if not right_brands or not right_date:
-                continue
-            if not (left_brands & right_brands):
-                continue
-            if not dates_are_close_for_dedupe(left_date, right_date):
-                continue
-            if event_texts_look_like_duplicates(left_row, right_row):
+    if gx_native is not None:
+        for left, right in gx_native.candidate_pairs(
+            rows, dedupe_brand_keys, published_date_key, AI_DEDUPE_DATE_WINDOW_DAYS
+        ):
+            if event_texts_look_like_duplicates(rows[left], rows[right]):
                 union(left, right)
+    else:
+        for left in range(len(rows)):
+            left_row = rows[left]
+            left_brands = dedupe_brand_keys(left_row)
+            left_date = published_date_key(left_row)
+            if not left_brands or not left_date:
+                continue
+            for right in range(left + 1, len(rows)):
+                right_row = rows[right]
+                right_brands = dedupe_brand_keys(right_row)
+                right_date = published_date_key(right_row)
+                if not right_brands or not right_date:
+                    continue
+                if not (left_brands & right_brands):
+                    continue
+                if not dates_are_close_for_dedupe(left_date, right_date):
+                    continue
+                if event_texts_look_like_duplicates(left_row, right_row):
+                    union(left, right)
 
     grouped: dict[int, list[int]] = {}
     for index in range(len(rows)):

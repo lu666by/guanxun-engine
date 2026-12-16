@@ -13,6 +13,14 @@
 后一期若是 QC 选样后的数值，显著性只作参考，报告里会注明。
 """
 from __future__ import annotations
+
+try:
+    import gx_native
+except ModuleNotFoundError as exc:
+    if exc.name != 'gx_native':
+        raise
+    gx_native = None
+
 import insight_sources as lineage
 
 import math
@@ -464,6 +472,8 @@ def significance(prev: float, curr: float, n_prev: int | None, n_curr: int | Non
     """返回 (z 值, 95% 显著所需的最小差值)。比例和 NPS 都按 0-100 的分值输入。"""
     if not n_prev or not n_curr or n_prev <= 0 or n_curr <= 0:
         return None, None
+    if gx_native is not None:
+        return gx_native.significance(prev, curr, n_prev, n_curr, is_nps)
     if is_nps:
         var_prev = max(1 - (prev / 100) ** 2, 0.05)
         var_curr = max(1 - (curr / 100) ** 2, 0.05)

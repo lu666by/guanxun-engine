@@ -5,6 +5,14 @@
 """
 from __future__ import annotations
 
+try:
+    import gx_native
+except ModuleNotFoundError as exc:
+    if exc.name != 'gx_native':
+        raise
+    gx_native = None
+
+
 from collections import Counter
 import math
 import re
@@ -738,16 +746,23 @@ def retrieve_and_rerank_paragraphs(
                 if pause_search:
                     matched.extend(t for t in _delivery_pause_terms(para) if t not in matched)
                 focus_matched = [t for t in focus_terms if _term_in_text(t, p_lower)]
-                lex_score = min(4.0, len(matched) * 0.65) + min(3.0, len(focus_matched) * 1.1)
                 sem_score = _cosine_with_idf(query_vec, p_vec, idf)
                 brand_bonus = 2.0 if (brand_aliases and any(_term_in_text(a, p_lower) for a in brand_aliases)) else (1.0 if brand_hit else -0.8)
-                lead_bonus = 0.45 if para_index == 0 else (0.15 if para_index == 1 else 0.0)
-                boiler_penalty = -1.4 if (para_index > 0 and boilerplate_re.search(para)) else 0.0
-                hybrid = lex_score + (sem_score * 2.0) + 2.5 * max(0.0, float(bm_scores[chunk_offset + para_index])) / bm_max + brand_bonus + lead_bonus + boiler_penalty
                 dense = float(dense_scores[chunk_offset + para_index]) if dense_scores is not None else None
-                if dense is not None:
-                    # E5 cosine is relevance only, never evidence truth or direction.
-                    hybrid += max(0.0, dense - 0.65) * 15.0
+                if gx_native is not None:
+                    hybrid = gx_native.score(
+                        len(matched), len(focus_matched), sem_score,
+                        float(bm_scores[chunk_offset + para_index]), bm_max, brand_bonus,
+                        para_index, bool(para_index > 0 and boilerplate_re.search(para)), dense,
+                    )
+                else:
+                    lex_score = min(4.0, len(matched) * 0.65) + min(3.0, len(focus_matched) * 1.1)
+                    lead_bonus = 0.45 if para_index == 0 else (0.15 if para_index == 1 else 0.0)
+                    boiler_penalty = -1.4 if (para_index > 0 and boilerplate_re.search(para)) else 0.0
+                    hybrid = lex_score + (sem_score * 2.0) + 2.5 * max(0.0, float(bm_scores[chunk_offset + para_index])) / bm_max + brand_bonus + lead_bonus + boiler_penalty
+                    if dense is not None:
+                        # E5 cosine is relevance only, never evidence truth or direction.
+                        hybrid += max(0.0, dense - 0.65) * 15.0
                 if hybrid > best_score:
                     best_score = hybrid
                     best_para = para
@@ -773,7 +788,10 @@ def retrieve_and_rerank_paragraphs(
                 if prev_best is None or best_score > prev_best[0]:
                     best_para_by_article[article_id] = (best_score, best_para)
 
-        scored_articles.sort(key=lambda item: (-item['hybrid_score'], -item['lexical_hits']))
+        if gx_native is not None:
+            scored_articles = gx_native.ranked(scored_articles)
+        else:
+            scored_articles.sort(key=lambda item: (-item['hybrid_score'], -item['lexical_hits']))
         results_by_anomaly[aid] = scored_articles[:top_k_per_anomaly]
 
     for row in rows:
