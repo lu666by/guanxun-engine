@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import copy_context
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from difflib import SequenceMatcher
+from gx_similarity import text_similarity
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, unquote, urlparse
@@ -3891,7 +3891,7 @@ def merge_same_title_summary_rows(
             for index, other in enumerate(kept):
                 if platform_summary_label(other) != platform_summary_label(row):
                     continue
-                if SequenceMatcher(None, title, normalize_summary_title_for_compare(other)).ratio() >= SUMMARY_SAME_TITLE_RATIO:
+                if text_similarity(title, normalize_summary_title_for_compare(other)) >= SUMMARY_SAME_TITLE_RATIO:
                     match_index = index
                     break
         if match_index is None:

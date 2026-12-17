@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from difflib import SequenceMatcher
+from gx_similarity import text_similarity
 import json
 import math
 import re
@@ -173,7 +173,7 @@ def similarity(a, b):
         return 1.
     if min(len(a),len(b))>=4 and (a in b or b in a):
         return .9
-    return SequenceMatcher(None,a,b,autojunk=False).ratio()
+    return text_similarity(a,b,autojunk=False)
 
 
 def metric_pairs(old,new):

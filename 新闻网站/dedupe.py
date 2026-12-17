@@ -8,7 +8,7 @@ except ModuleNotFoundError as exc:
     gx_native = None
 
 
-import difflib
+from gx_similarity import text_similarity
 import json
 import re
 import urllib.parse
@@ -272,10 +272,12 @@ def dedupe_articles(rows: list[dict[str, Any]], stats: dict[str, Any] | None = N
             }
         )
 
-    exact_grouped: dict[tuple[str, ...], list[dict[str, Any]]] = {}
-    for row in rows:
-        key = initial_dedupe_exact_key(row)
-        exact_grouped.setdefault(key, []).append(row)
+    if gx_native is not None:
+        exact_grouped = gx_native.group_rows(rows, initial_dedupe_exact_key)
+    else:
+        exact_grouped = {}
+        for row in rows:
+            exact_grouped.setdefault(initial_dedupe_exact_key(row), []).append(row)
 
     if stats is not None:
         stats['group_count'] = len(exact_grouped)
@@ -290,14 +292,13 @@ def dedupe_articles(rows: list[dict[str, Any]], stats: dict[str, Any] | None = N
             add_initial_dedupe_stats_group(stats, reason='weak_key_duplicate', items=items)
         exact_deduped.append(merge_article_group(items))
 
-    clustered_groups: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
-    passthrough_rows: list[dict[str, Any]] = []
-    for row in exact_deduped:
-        cluster_key = article_duplicate_cluster_key(row)
-        if cluster_key is None:
-            passthrough_rows.append(row)
-            continue
-        clustered_groups.setdefault(cluster_key, []).append(row)
+    if gx_native is not None:
+        clustered_groups = gx_native.group_rows(exact_deduped, article_duplicate_cluster_key)
+    else:
+        clustered_groups = {}
+        for row in exact_deduped:
+            clustered_groups.setdefault(article_duplicate_cluster_key(row), []).append(row)
+    passthrough_rows = clustered_groups.pop(None, [])
 
     deduped = list(passthrough_rows)
     for items in clustered_groups.values():
@@ -469,8 +470,8 @@ def titles_look_like_duplicates(title_a: str, title_b: str) -> bool:
         return True
     if primary_a and primary_b and min(len(primary_a), len(primary_b)) >= 16 and (primary_a in primary_b or primary_b in primary_a):
         return True
-    ratio = difflib.SequenceMatcher(None, normalized_a, normalized_b).ratio()
-    primary_ratio = difflib.SequenceMatcher(None, primary_a or normalized_a, primary_b or normalized_b).ratio()
+    ratio = text_similarity(normalized_a, normalized_b)
+    primary_ratio = text_similarity(primary_a or normalized_a, primary_b or normalized_b)
     tokens_a = title_token_set_for_dedupe(normalized_a)
     tokens_b = title_token_set_for_dedupe(normalized_b)
     if not tokens_a or not tokens_b:
@@ -514,7 +515,7 @@ def event_texts_look_like_duplicates(row_a: dict[str, Any], row_b: dict[str, Any
     if not normalized_a or not normalized_b:
         return False
 
-    ratio = difflib.SequenceMatcher(None, normalized_a, normalized_b).ratio()
+    ratio = text_similarity(normalized_a, normalized_b)
     title_tokens_a = title_token_set_for_dedupe(title_a)
     title_tokens_b = title_token_set_for_dedupe(title_b)
     tokens_a = summary_token_set_for_dedupe(event_a)
@@ -546,6 +547,12 @@ def build_ai_dedupe_candidate_clusters(rows: list[dict[str, Any]]) -> list[list[
     if len(rows) <= 1:
         return []
 
+    if gx_native is not None:
+        return gx_native.clusters(
+            rows, dedupe_brand_keys, published_date_key, AI_DEDUPE_DATE_WINDOW_DAYS,
+            event_texts_look_like_duplicates,
+        )
+
     parent = list(range(len(rows)))
 
     def find(index: int) -> int:
@@ -560,31 +567,24 @@ def build_ai_dedupe_candidate_clusters(rows: list[dict[str, Any]]) -> list[list[
         if root_left != root_right:
             parent[root_right] = root_left
 
-    if gx_native is not None:
-        for left, right in gx_native.candidate_pairs(
-            rows, dedupe_brand_keys, published_date_key, AI_DEDUPE_DATE_WINDOW_DAYS
-        ):
-            if event_texts_look_like_duplicates(rows[left], rows[right]):
-                union(left, right)
-    else:
-        for left in range(len(rows)):
-            left_row = rows[left]
-            left_brands = dedupe_brand_keys(left_row)
-            left_date = published_date_key(left_row)
-            if not left_brands or not left_date:
+    for left in range(len(rows)):
+        left_row = rows[left]
+        left_brands = dedupe_brand_keys(left_row)
+        left_date = published_date_key(left_row)
+        if not left_brands or not left_date:
+            continue
+        for right in range(left + 1, len(rows)):
+            right_row = rows[right]
+            right_brands = dedupe_brand_keys(right_row)
+            right_date = published_date_key(right_row)
+            if not right_brands or not right_date:
                 continue
-            for right in range(left + 1, len(rows)):
-                right_row = rows[right]
-                right_brands = dedupe_brand_keys(right_row)
-                right_date = published_date_key(right_row)
-                if not right_brands or not right_date:
-                    continue
-                if not (left_brands & right_brands):
-                    continue
-                if not dates_are_close_for_dedupe(left_date, right_date):
-                    continue
-                if event_texts_look_like_duplicates(left_row, right_row):
-                    union(left, right)
+            if not (left_brands & right_brands):
+                continue
+            if not dates_are_close_for_dedupe(left_date, right_date):
+                continue
+            if event_texts_look_like_duplicates(left_row, right_row):
+                union(left, right)
 
     grouped: dict[int, list[int]] = {}
     for index in range(len(rows)):

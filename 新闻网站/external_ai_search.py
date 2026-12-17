@@ -13,7 +13,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
-from difflib import SequenceMatcher
+from gx_similarity import text_similarity
 from typing import Any, Callable, Sequence
 from urllib.parse import urlparse
 
@@ -767,7 +767,7 @@ def check_items(
                 hay = f'{page_title}\n{body}\n{res["title"]}'.lower()
                 if terms and body and not any(ar._term_in_text(t, hay) for t in terms):
                     res['notes'].append({'level': 'warn', 'text': f'原文没提到 {brand}'})
-                if page_title and res['title'] and SequenceMatcher(None, _norm_text(page_title), _norm_text(res['title'])).ratio() < 0.35 \
+                if page_title and res['title'] and text_similarity(_norm_text(page_title), _norm_text(res['title'])) < 0.35 \
                         and _norm_text(res['title'])[:10] not in _norm_text(page_title):
                     res['notes'].append({'level': 'warn', 'text': f'原文标题是「{page_title[:60]}」，和 AI 写的不一样'})
             else:

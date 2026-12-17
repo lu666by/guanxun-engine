@@ -7,7 +7,7 @@ import subprocess
 import sys
 import threading
 import time
-from difflib import SequenceMatcher
+from gx_similarity import text_similarity
 from urllib.parse import parse_qs, quote, urljoin, urlsplit
 
 import requests
@@ -244,7 +244,7 @@ def aggregator_public_link(response, title):
         target_host=(urlsplit(target).hostname or '').lower()
         if not article_content.safe_follow_url(target) or any(target_host==d or target_host.endswith('.'+d) for d in ('google.com','bing.com','microsoft.com','youtube.com','gstatic.com')):
             continue
-        ratio=SequenceMatcher(None,label,wanted).ratio()
+        ratio=text_similarity(label,wanted)
         if ratio>=.8: matches.append((ratio,target))
     return max(matches)[1] if matches else None
 
@@ -486,7 +486,7 @@ def recover_yahoo_syndicated(session, response, title: str, fetch):
         norm_title = re.sub(r'[\s\W_]+', '', title.lower())
         for c_txt, y_url in candidate_links[:5]:
             norm_cand = re.sub(r'[\s\W_]+', '', c_txt.lower())
-            ratio = SequenceMatcher(None, clean_title.lower(), c_txt.lower()).ratio()
+            ratio = text_similarity(clean_title.lower(), c_txt.lower())
             has_token = any(re.sub(r'[\s\W_]+', '', tok.lower()) in norm_cand for tok in tokens if len(tok) >= 3)
             in_cand = (len(norm_title) >= 8 and norm_title[:12] in norm_cand) or (len(norm_cand) >= 8 and norm_cand[:12] in norm_title)
             if ratio >= 0.30 or has_token or in_cand:

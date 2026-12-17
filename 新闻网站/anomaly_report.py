@@ -13,7 +13,7 @@ import math
 import re
 import threading
 import time
-from difflib import SequenceMatcher
+from gx_similarity import text_similarity
 import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -1517,7 +1517,7 @@ def merge_near_duplicates(rows: list[dict[str, Any]], stats: dict[str, Any] | No
                 if not existing:
                     continue
                 shorter, longer = sorted((key, existing), key=len)
-                if len(shorter) >= 12 and (shorter in longer or (len(shorter) >= 24 and shorter[:24] == longer[:24]) or SequenceMatcher(None, key, existing).ratio() >= threshold):
+                if len(shorter) >= 12 and (shorter in longer or (len(shorter) >= 24 and shorter[:24] == longer[:24]) or text_similarity(key, existing) >= threshold):
                     target = index
                     break
         if target is None:

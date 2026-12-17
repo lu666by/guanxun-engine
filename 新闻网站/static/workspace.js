@@ -48,175 +48,23 @@ const mappingTemplateFileTime = document.getElementById('mapping-template-file-t
 const mappingTemplateFileDelete = document.getElementById('mapping-template-file-delete');
 const exportFeedback = document.getElementById('user-export-feedback');
 const runningActionRow = document.querySelector('.running-action-row');
-const sidebarHelpDrawer = document.getElementById('sidebar-help-drawer');
-const sidebarHelpButton = document.querySelector('.sidebar-help');
-const helpTitle = document.querySelector('#user-help-section .help-title');
-const helpTopicNavItems = Array.from(document.querySelectorAll('[data-help-topic-nav]'));
-const helpTopics = Array.from(document.querySelectorAll('[data-help-topic]'));
-const helpStepNavItems = Array.from(document.querySelectorAll('[data-help-step-nav]'));
-const helpStepRows = Array.from(document.querySelectorAll('[data-help-step]'));
-const helpTextTutorialButton = document.querySelector('[data-help-text-tutorial]');
-const helpFaqToggle = document.querySelector('[data-help-faq-toggle]');
-const helpFaqChildren = document.querySelector('[data-help-faq-children]');
-let helpStepHighlightTimer = null;
-function setSidebarHelpDrawerOpen(open) {
-  if (!sidebarHelpDrawer) return;
-  sidebarHelpDrawer.classList.toggle('is-open', Boolean(open));
-  sidebarHelpDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
-  document.body.classList.toggle('help-drawer-open', Boolean(open));
-  if (sidebarHelpButton) sidebarHelpButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-}
-function showHelpTopic(topicId, activeStepId = 'task-name') {
-  const allowedTopicIds = ['task-management', 'create-task', 'model-management', 'website-management'];
-  const safeTopicId = allowedTopicIds.includes(topicId) ? topicId : 'create-task';
-  helpTopics.forEach((topic) => {
-    topic.hidden = topic.dataset.helpTopic !== safeTopicId;
-  });
-  helpTopicNavItems.forEach((item) => {
-    const active = item.dataset.helpTopicNav === safeTopicId;
-    item.classList.toggle('is-active', active);
-    item.setAttribute('aria-current', active ? 'page' : 'false');
-  });
-  if (helpTitle) {
-    const topicTitles = {
-      'task-management': ['helpTaskManagementTitle', '任务管理介绍'],
-      'create-task': ['helpCreateTaskTitle', '新建抓取任务'],
-      'model-management': ['modelManagement', '模型管理'],
-      'website-management': ['websiteManagement', '网址管理'],
-    };
-    const [titleKey, fallbackTitle] = topicTitles[safeTopicId];
-    let titleText = fallbackTitle;
-    try {
-      if (typeof t === 'function') titleText = t(titleKey);
-    } catch (error) {}
-    helpTitle.textContent = titleText;
-    helpTitle.setAttribute('data-i18n', titleKey);
-  }
-  if (safeTopicId === 'create-task') setActiveHelpNav(activeStepId);
-  else clearActiveHelpStep();
-}
-function setActiveHelpNav(stepId) {
-  helpStepNavItems.forEach((item) => {
-    const isActive = item.dataset.helpStepNav === stepId;
-    item.classList.toggle('is-active', isActive);
-    item.setAttribute('aria-current', isActive ? 'step' : 'false');
-  });
-}
-function highlightHelpStepRow(stepId) {
-  if (helpStepHighlightTimer) window.clearTimeout(helpStepHighlightTimer);
-  helpStepRows.forEach((row) => {
-    row.classList.remove('is-selected');
-    void row.offsetWidth;
-    row.classList.toggle('is-selected', row.dataset.helpStep === stepId);
-  });
-  helpStepHighlightTimer = window.setTimeout(() => {
-    helpStepRows.forEach((row) => row.classList.remove('is-selected'));
-    helpStepHighlightTimer = null;
-  }, 5000);
-}
-function clearActiveHelpStep() {
-  helpStepNavItems.forEach((item) => {
-    item.classList.remove('is-active');
-    item.setAttribute('aria-current', 'false');
-  });
-  if (helpStepHighlightTimer) {
-    window.clearTimeout(helpStepHighlightTimer);
-    helpStepHighlightTimer = null;
-  }
-  helpStepRows.forEach((row) => row.classList.remove('is-selected'));
-}
-function scrollHelpStepIntoView(stepId) {
-  const target = helpStepRows.find((row) => row.dataset.helpStep === stepId);
-  if (!target) return;
-  showHelpTopic('create-task', stepId);
-  highlightHelpStepRow(stepId);
-  target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
-}
-helpTopicNavItems.forEach((item) => {
-  item.addEventListener('click', (event) => {
-    event.stopPropagation();
-    showHelpTopic(item.dataset.helpTopicNav);
-  });
-  item.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    event.stopPropagation();
-    showHelpTopic(item.dataset.helpTopicNav);
-  });
-});
-helpStepNavItems.forEach((item) => {
-  item.addEventListener('click', (event) => {
-    event.stopPropagation();
-    scrollHelpStepIntoView(item.dataset.helpStepNav);
-  });
-  item.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    event.stopPropagation();
-    scrollHelpStepIntoView(item.dataset.helpStepNav);
-  });
-});
-function toggleHelpFaq() {
-  if (!helpFaqToggle || !helpFaqChildren) return;
-  const shouldOpen = helpFaqChildren.hidden;
-  helpFaqChildren.hidden = !shouldOpen;
-  helpFaqToggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-}
-if (helpFaqToggle) {
-  helpFaqToggle.addEventListener('click', (event) => {
-    event.stopPropagation();
-    toggleHelpFaq();
-  });
-  helpFaqToggle.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    event.stopPropagation();
-    toggleHelpFaq();
-  });
-}
-if (helpTextTutorialButton) {
-  helpTextTutorialButton.addEventListener('click', (event) => {
-    event.stopPropagation();
-    scrollHelpStepIntoView('task-name');
-  });
-  helpTextTutorialButton.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    event.stopPropagation();
-    scrollHelpStepIntoView('task-name');
-  });
-}
-showHelpTopic('task-management');
-document.addEventListener('click', (event) => {
-  if (event.target && event.target.closest && event.target.closest('[data-help-step-nav]')) return;
-  clearActiveHelpStep();
-});
-let helpStepScrollTicking = false;
-function syncHelpStepByViewport() {
-  helpStepScrollTicking = false;
-  if (!helpStepRows.length) return;
-  const viewportCenter = window.innerHeight / 2;
-  let closestRow = null;
-  let closestDistance = Infinity;
-  helpStepRows.forEach((row) => {
-    const rect = row.getBoundingClientRect();
-    if (rect.bottom < 0 || rect.top > window.innerHeight) return;
-    const rowCenter = rect.top + rect.height / 2;
-    const distance = Math.abs(rowCenter - viewportCenter);
-    if (distance < closestDistance) {
-      closestDistance = distance;
-      closestRow = row;
+// Defer the self-contained guide until Help is visible. Unload on exit
+// so narration cannot continue in the background.
+const manualHost = document.getElementById('user-help-section');
+const manualFrame = document.getElementById('workspace-manual');
+if (manualHost && manualFrame) {
+  const syncManual = () => {
+    if (!manualHost.hidden && manualHost.classList.contains('is-active')) {
+      if (!manualFrame.hasAttribute('src')) manualFrame.src = manualFrame.dataset.src;
+    } else if (manualFrame.hasAttribute('src')) {
+      manualFrame.removeAttribute('src');
     }
+  };
+  new MutationObserver(syncManual).observe(manualHost, {
+    attributes: true, attributeFilter: ['hidden', 'class'],
   });
-  if (closestRow && closestRow.dataset.helpStep) {
-    setActiveHelpNav(closestRow.dataset.helpStep);
-  }
+  syncManual();
 }
-window.addEventListener('scroll', () => {
-  if (helpStepScrollTicking) return;
-  helpStepScrollTicking = true;
-  window.requestAnimationFrame(syncHelpStepByViewport);
-}, { passive: true });
 const runningActionFeedback = document.createElement('span');
 runningActionFeedback.className = 'feedback running-action-feedback';
 if (runningActionRow) {
@@ -596,6 +444,7 @@ const embeddedI18n = {
     recentlyCompletedUrl: '最近完成：{url}',
     recent14Days: '最近 14 日',
     helpAnnouncement: '帮助',
+    openManual: '在新窗口打开',
     helpRepository: '开源仓库',
     helpCatalog: '帮助目录',
     helpTopics: '帮助主题',
@@ -1324,6 +1173,7 @@ const embeddedI18n = {
     '草稿': 'Draft',
     '任务管理': 'Task Management',
     helpAnnouncement: 'Help',
+    openManual: 'Open in new window',
     helpRepository: 'Open-source repo',
     helpCatalog: 'Help Catalog',
     helpTopics: 'Help Topics',
@@ -14988,7 +14838,6 @@ function showUserModule(targetId, options = {}) {
       button.removeAttribute('aria-current');
     }
   });
-  setSidebarHelpDrawerOpen(target.id === 'user-help-section');
   setEmailNavOpen(isEmailModuleTarget(activeNavTargetId));
   if (target.id === 'user-results-section' && userManualDetails instanceof HTMLDetailsElement && options.openManual) {
     userManualDetails.open = true;
@@ -15104,9 +14953,6 @@ document.addEventListener('click', (event) => {
   showUserModule(targetId, {
     focusHighlight: button.classList.contains('confirm-edit-btn'),
   });
-  if (targetId === 'user-help-section') {
-    showHelpTopic('task-management');
-  }
 });
 window.__marketNewsPrimaryNavReady = () => true;
 

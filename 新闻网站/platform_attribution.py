@@ -1,6 +1,6 @@
 """Client-facing platform summaries assembled from survey changes and matched evidence."""
 from collections import defaultdict
-from difflib import SequenceMatcher
+from gx_similarity import text_similarity
 import json
 import re
 
@@ -476,7 +476,7 @@ def same_event(a, b):
     关键事实里数字或点名的商品不同的，是同一类活动的不同场次，不合并。"""
     def ratio(x, y):
         x, y = re.sub(r'\W+', '', str(x or '')).lower(), re.sub(r'\W+', '', str(y or '')).lower()
-        return SequenceMatcher(None, x, y).ratio() if x and y else 0.0
+        return text_similarity(x, y) if x and y else 0.0
     fact_a, fact_b = str(a.get('key_fact') or ''), str(b.get('key_fact') or '')
     if fact_a and fact_b and _facts_conflict(fact_a, fact_b):
         return False

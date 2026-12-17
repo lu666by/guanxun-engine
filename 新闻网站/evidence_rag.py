@@ -494,6 +494,8 @@ def _extract_ngrams(text: str) -> Counter[str]:
     lowered = _clean(text).lower()
     if not lowered:
         return Counter()
+    if gx_native is not None and gx_native.HAS_RUST:
+        return gx_native.ngrams(lowered)
     counts: Counter[str] = Counter()
     # 拉丁词与数字（含波兰、土耳其、越南、法/德/西/葡/意/荷变音字符）
     for word in re.findall(rf'[{_LATIN_EXT_CHARS}]{{2,}}', lowered):
@@ -591,6 +593,8 @@ def split_article_paragraphs(row: dict[str, Any], max_chars: int = 360) -> list[
 
 
 def _cosine_with_idf(vec_a: Counter[str], vec_b: Counter[str], idf: dict[str, float]) -> float:
+    if gx_native is not None:
+        return gx_native.cosine(vec_a, vec_b, idf)
     if not vec_a or not vec_b:
         return 0.0
     common = set(vec_a).intersection(vec_b)
@@ -657,6 +661,11 @@ def retrieve_and_rerank_paragraphs(
         for feat, freq in df.items()
     }
 
+    sparse_index = None
+    if gx_native is not None:
+        sparse_index = gx_native.PassageIndex(
+            (v for _, _, vecs in article_chunks for v in vecs), idf
+        )
     all_passages = [p for _, paras, _ in article_chunks for p in paras]
     if len(all_passages) <= 2500:
         passage_vectors, semantic_state = semantic_retrieval.prepare(all_passages)
@@ -699,6 +708,7 @@ def retrieve_and_rerank_paragraphs(
             focus_info['raw'],
         ])
         query_vec = _extract_ngrams(query_text)
+        sparse_scores = sparse_index.similarities(query_vec) if sparse_index is not None else None
         top_query_keys = sorted(query_vec, key=lambda k: -idf.get(k, 0.0))[:64]
         terms = expanded['expansion_terms']
         focus_terms = focus_info['expanded_terms']
@@ -746,7 +756,8 @@ def retrieve_and_rerank_paragraphs(
                 if pause_search:
                     matched.extend(t for t in _delivery_pause_terms(para) if t not in matched)
                 focus_matched = [t for t in focus_terms if _term_in_text(t, p_lower)]
-                sem_score = _cosine_with_idf(query_vec, p_vec, idf)
+                sem_score = (sparse_scores[chunk_offset + para_index] if sparse_scores is not None
+                             else _cosine_with_idf(query_vec, p_vec, idf))
                 brand_bonus = 2.0 if (brand_aliases and any(_term_in_text(a, p_lower) for a in brand_aliases)) else (1.0 if brand_hit else -0.8)
                 dense = float(dense_scores[chunk_offset + para_index]) if dense_scores is not None else None
                 if gx_native is not None:

@@ -39,20 +39,3 @@ static int compare_evidence(const void *a,const void *b) {
 static void rank_evidence(Evidence *rows,Py_ssize_t n) {
     qsort(rows,n,sizeof(Evidence),compare_evidence);
 }
-
-// Each bucket is one brand. Emit only forward pairs, once across shared brands.
-// Negative day IDs encode invalid date strings and match only equal strings.
-static int candidates(int left,int window,const int *days,const int *indices,
-                      int count,int *seen,int *out) {
-    int size=0;
-    for(int k=0;k<count;++k) {
-        int right=indices[k];
-        if(right<=left || seen[right]==left+1) continue;
-        int a=days[left],b=days[right];
-        if(a==b || (a>0 && b>0 && abs(a-b)<=window)) {
-            seen[right]=left+1;
-            out[size++]=right;
-        }
-    }
-    return size;
-}

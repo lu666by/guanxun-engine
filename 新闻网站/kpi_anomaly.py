@@ -1430,8 +1430,11 @@ def detect_cross_brand(records: list[KpiRecord], min_gap: float, min_cross_sprea
             by_question.setdefault(record.question_id, []).append(record)
     groups: dict[tuple, list[tuple[str, list[KpiRecord], list[KpiRecord]]]] = {}
     for question_id, items in by_question.items():
-        ups = sorted([item for item in items if item.gap >= min_gap], key=lambda item: -item.gap)
-        downs = sorted([item for item in items if item.gap <= -min_gap], key=lambda item: item.gap)
+        if gx_native is not None:
+            ups, downs = gx_native.split_moves(items, min_gap, ordered_down=True)
+        else:
+            ups = sorted([item for item in items if item.gap >= min_gap], key=lambda item: -item.gap)
+            downs = sorted([item for item in items if item.gap <= -min_gap], key=lambda item: item.gap)
         if not ups or not downs or ups[0].gap - downs[0].gap < min_cross_spread:
             continue
         key = (items[0].dimension, frozenset(item.brand for item in ups), frozenset(item.brand for item in downs))
@@ -1448,7 +1451,10 @@ def detect_cross_brand(records: list[KpiRecord], min_gap: float, min_cross_sprea
         down_text = '、'.join(sorted(down_brands))
         directions = _ordered_unique(direction for question_id, _, _ in entries for direction in question_directions(question_id, dimension))
         significant_count = sum(1 for item in items if item['significant'])
-        score = round(TYPE_WEIGHTS['cross_brand'] * spread * (1 + 0.15 * (len(entries) - 1)) * (1 + 0.1 * (len(up_brands) + len(down_brands) - 2)), 2)
+        if gx_native is not None:
+            score = round(gx_native.cross_score(TYPE_WEIGHTS['cross_brand'], spread, len(entries), len(up_brands) + len(down_brands)), 2)
+        else:
+            score = round(TYPE_WEIGHTS['cross_brand'] * spread * (1 + 0.15 * (len(entries) - 1)) * (1 + 0.1 * (len(up_brands) + len(down_brands) - 2)), 2)
         anomalies.append(Anomaly(
             anomaly_id='', type='cross_brand',
             title=f'{labels}：{up_text} 上升，{down_text} 下降',
@@ -1466,8 +1472,11 @@ def detect_within_brand(records: list[KpiRecord], min_gap: float) -> list[Anomal
         if record.segment == SEGMENT_TOTAL and not record.is_nps:
             by_brand.setdefault(record.brand, []).append(record)
     for brand, items in by_brand.items():
-        ups = sorted([item for item in items if item.gap >= min_gap], key=lambda item: -item.gap)
-        downs = [item for item in items if item.gap <= -min_gap]
+        if gx_native is not None:
+            ups, downs = gx_native.split_moves(items, min_gap, ordered_down=False)
+        else:
+            ups = sorted([item for item in items if item.gap >= min_gap], key=lambda item: -item.gap)
+            downs = [item for item in items if item.gap <= -min_gap]
         if not ups or not downs:
             continue
         downs_by_dimension: dict[str, list[KpiRecord]] = {}
@@ -1492,7 +1501,10 @@ def detect_within_brand(records: list[KpiRecord], min_gap: float) -> list[Anomal
             magnitude = sum(abs(item.gap) for item in dimension_downs) + paired_ups[0].gap
             # 同一维度内有升有降（例如配送快了但包裹完好度降了）更有解释价值
             divergence_bonus = 1.3 if same_dimension_ups else 1.0
-            score = round(TYPE_WEIGHTS['within_brand'] * magnitude * divergence_bonus * (1 + 0.1 * (len(dimension_downs) - 1)), 2)
+            if gx_native is not None:
+                score = round(gx_native.within_score(TYPE_WEIGHTS['within_brand'], magnitude, bool(same_dimension_ups), len(dimension_downs)), 2)
+            else:
+                score = round(TYPE_WEIGHTS['within_brand'] * magnitude * divergence_bonus * (1 + 0.1 * (len(dimension_downs) - 1)), 2)
             anomalies.append(Anomaly(
                 anomaly_id='', type='within_brand',
                 title=f'{brand}：{up_labels} 上升，但{DIMENSION_ZH.get(dimension, dimension)}下降（{down_labels}）',
@@ -1531,7 +1543,10 @@ def detect_segment(records: list[KpiRecord], min_gap: float, min_segment_gap: fl
         directions = _ordered_unique(
             ['after_sales', *[direction for item in item_rows[:3] for direction in question_directions(item.question_id, item.dimension)]]
         )
-        score = round(TYPE_WEIGHTS['segment'] * abs(initiate.gap - not_initiate.gap) / 2 * (1 + 0.1 * len(item_rows[:5])), 2)
+        if gx_native is not None:
+            score = round(gx_native.segment_score(TYPE_WEIGHTS['segment'], abs(initiate.gap - not_initiate.gap), len(item_rows[:5])), 2)
+        else:
+            score = round(TYPE_WEIGHTS['segment'] * abs(initiate.gap - not_initiate.gap) / 2 * (1 + 0.1 * len(item_rows[:5])), 2)
         anomalies.append(Anomaly(
             anomaly_id='', type='segment',
             title=(
@@ -1555,8 +1570,13 @@ def detect_broad_shift(records: list[KpiRecord], min_gap: float, min_items: int 
     for (brand, segment), items in groups.items():
         if segment not in {SEGMENT_TOTAL, 'user', 'nonuser'}:
             continue
+        if gx_native is not None:
+            ups, downs = gx_native.split_moves(items, min_gap)
         for sign, word in ((-1, '下降'), (1, '上升')):
-            moved = sorted([item for item in items if item.gap * sign >= min_gap], key=lambda item: item.gap * -sign)
+            if gx_native is not None:
+                moved = ups if sign == 1 else downs
+            else:
+                moved = sorted([item for item in items if item.gap * sign >= min_gap], key=lambda item: item.gap * -sign)
             if len(moved) < min_items or len(moved) < 0.6 * len(items):
                 continue
             significant = sum(1 for item in moved if item.significant)
@@ -1566,7 +1586,10 @@ def detect_broad_shift(records: list[KpiRecord], min_gap: float, min_items: int 
             mean_gap = sum(abs(item.gap) for item in moved) / len(moved)
             labels = '、'.join(f'{item.label} {_fmt_gap(item.gap)}' for item in moved[:4])
             segment_text = '' if segment == SEGMENT_TOTAL else f'（{SEGMENT_LABELS.get(segment, segment)}）'
-            score = round(TYPE_WEIGHTS['broad_shift'] * mean_gap * (1 + 0.1 * len(moved)), 2)
+            if gx_native is not None:
+                score = round(gx_native.broad_score(TYPE_WEIGHTS['broad_shift'], mean_gap, len(moved)), 2)
+            else:
+                score = round(TYPE_WEIGHTS['broad_shift'] * mean_gap * (1 + 0.1 * len(moved)), 2)
             anomalies.append(Anomaly(
                 anomaly_id='', type='broad_shift',
                 title=f'{brand}{segment_text}：{len(moved)}/{len(items)} 项指标同时{word}（{labels}）',
@@ -1596,21 +1619,23 @@ def detect_segment_pairs(records: list[KpiRecord], min_gap: float, min_segment_g
     for brand in _ordered_unique(record.brand for record in records):
         segments = _ordered_unique(r.segment for r in records if r.brand == brand)
         for group_label, left, right in segment_pairs(segments):
-            diverging: list[tuple[KpiRecord, KpiRecord]] = []
+            pairs = []
             for (item_brand, segment, question_id), record in index.items():
-                if item_brand != brand or segment != left:
-                    continue
-                other = index.get((brand, right, question_id))
-                if other is None:
-                    continue
-                if abs(record.gap - other.gap) >= min_segment_gap and max(abs(record.gap), abs(other.gap)) >= min_gap:
-                    diverging.append((record, other))
+                if item_brand == brand and segment == left:
+                    other = index.get((brand, right, question_id))
+                    if other is not None:
+                        pairs.append((record, other))
+            if gx_native is not None:
+                diverging, left_worse, mean_diff = gx_native.segment_differences(pairs, min_gap, min_segment_gap)
+            else:
+                diverging = [(a, b) for a, b in pairs
+                             if abs(a.gap - b.gap) >= min_segment_gap and max(abs(a.gap), abs(b.gap)) >= min_gap]
+                diverging.sort(key=lambda pair: -abs(pair[0].gap - pair[1].gap))
+                left_worse = sum(1 for a, b in diverging if a.gap < b.gap)
+                mean_diff = sum(abs(a.gap - b.gap) for a, b in diverging) / max(1, len(diverging))
             if len(diverging) < 2:
                 continue
-            diverging.sort(key=lambda pair: -abs(pair[0].gap - pair[1].gap))
-            left_worse = sum(1 for a, b in diverging if a.gap < b.gap)
             worse, better = (left, right) if left_worse >= len(diverging) / 2 else (right, left)
-            mean_diff = sum(abs(a.gap - b.gap) for a, b in diverging) / len(diverging)
             items = [_item(record) for pair in diverging[:5] for record in pair]
             directions = _ordered_unique(direction for a, _ in diverging[:3] for direction in question_directions(a.question_id, a.dimension))
             anomalies.append(Anomaly(
@@ -1637,11 +1662,18 @@ def detect_segment_nps(records: list[KpiRecord], min_segment_gap: float) -> list
     for (brand, group_key), items in groups.items():
         if len(items) < 2:
             continue
-        worse = min(items, key=lambda item: item.gap)
-        better = max(items, key=lambda item: item.gap)
-        diff = better.gap - worse.gap
-        if worse.gap >= 0 or better.gap <= 0 or diff < 2 * min_segment_gap:
-            continue
+        if gx_native is not None:
+            extremes = gx_native.extremes(items, min_segment_gap)
+            if not extremes:
+                continue
+            worse, better = extremes
+            diff = better.gap - worse.gap
+        else:
+            worse = min(items, key=lambda item: item.gap)
+            better = max(items, key=lambda item: item.gap)
+            diff = better.gap - worse.gap
+            if worse.gap >= 0 or better.gap <= 0 or diff < 2 * min_segment_gap:
+                continue
         group_label, directions = SEGMENT_NPS_GROUPS[group_key]
         directions = list(directions)
         total = next((r for r in records if r.brand == brand and r.is_nps and r.segment == SEGMENT_TOTAL), None)
