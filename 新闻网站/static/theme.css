@@ -774,29 +774,12 @@ html body .wrap #user-anomaly-section .hist-table td.hist-period{white-space:now
 html body .wrap #user-anomaly-section .hist-table [data-hist-act="delete"]:not(:hover):not(:focus-visible){color:var(--ui-text-3)!important}
 html body .wrap #user-anomaly-section .hist-table [data-hist-act="delete"]:is(:hover,:focus-visible){color:#b42318!important;border-color:#fecdca!important;background:#fef3f2!important}
 
-.manual-toolbar .repo-link {
-  display: inline-flex;
-  justify-self: center;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  color: #68778d;
-  font: 400 12px/16px "Segoe UI", sans-serif;
-  text-decoration: none;
-  border-radius: 6px;
-}
-.manual-toolbar .repo-link:hover { color: #334155; background: #edf1f6; }
-.manual-toolbar .repo-link:focus-visible { outline: 2px solid #3565ad; outline-offset: 2px; }
-
 html body .wrap #user-help-section.manual-workspace { min-width: 0; padding: 0 !important; }
-.manual-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.manual-fullscreen { color: #536680; font-size: 13px; text-decoration: none; }
-.manual-fullscreen:hover { text-decoration: underline; }
 #workspace-manual {
-  width: 100%; height: calc(100vh - 92px); height: calc(100dvh - 92px);
+  width: 100%; height: calc(100vh - 56px); height: calc(100dvh - 56px);
   display: block; border: 0; border-radius: 12px; background: #fff;
 }
 @media (max-width: 900px) {
   html body:has(#user-help-section.is-active) .wrap { margin-left: 0 !important; }
-  #workspace-manual { height: calc(100dvh - 140px); min-height: 360px; }
+  #workspace-manual { height: calc(100dvh - 108px); min-height: 360px; }
 }

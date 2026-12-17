@@ -437,17 +437,6 @@
 
     <section class="card user-module manual-workspace" id="user-help-section" data-user-module hidden>
       {% set manual_url = workspace_asset('guide/manual.html') %}
-      <div class="manual-toolbar">
-        <a class="manual-fullscreen" href="{{ manual_url }}" target="_blank" rel="noopener noreferrer">
-          <span data-i18n="openManual">在新窗口打开</span> <span aria-hidden="true">↗</span>
-        </a>
-          <a class="repo-link" href="https://github.com/lu666by/guanxun-engine" target="_blank" rel="noopener noreferrer" title="GitHub · lu666by/guanxun-engine">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9 22v-3.4c0-1 .1-1.6.7-2.2C6.4 16 3 14.8 3 9.7c0-1.5.5-2.7 1.4-3.7-.4-1.2-.4-2.5.1-4 1.4 0 3.1.9 4.1 1.6a15 15 0 0 1 6.8 0C16.4 2.9 18.1 2 19.5 2c.5 1.5.5 2.8.1 4 .9 1 1.4 2.2 1.4 3.7 0 5.1-3.4 6.3-6.7 6.7.6.6.7 1.5.7 2.5V22M9 19c-4.5 1.4-4.5-2-7-2.5"/>
-            </svg>
-            <span>guanxun-engine</span>
-          </a>
-      </div>
       <iframe id="workspace-manual" title="观讯引擎操作说明书" data-src="{{ manual_url }}"
               referrerpolicy="no-referrer" allowfullscreen></iframe>
     </section>
