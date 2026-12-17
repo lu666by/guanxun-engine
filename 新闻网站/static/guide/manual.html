@@ -163,26 +163,55 @@ body.playing #player{display:block}
 }
 
 .guide-foot {
-  display:flex; align-items:center; justify-content:center; gap:6px;
-  border-top:1px solid #e3e8f0; background:#fbfbfc; padding:8px 6px;
+  display:flex; align-items:center; justify-content:center; gap:4px; padding:6px;
+  background:#fbfbfc; border-top:1px solid #e3e8f0;
 }
 .guide-foot a:not([hidden]) {
-  display:inline-flex; align-items:center; gap:6px; padding:7px;
-  font:400 12px/18px "Segoe UI",sans-serif; color:#64748b; text-decoration:none; border-radius:6px;
+  display:inline-flex; align-items:center; justify-content:center; padding:6px 2px;
+  color:#475569; text-decoration:none; border-radius:8px;
 }
+.guide-foot :is(.author-link,.repo-link) {
+  flex-direction:column; gap:3px; flex:1 1 0; max-width:132px;
+}
+.guide-foot strong { font-size:13px; line-height:18px; font-weight:600; color:#1e293b; }
+.guide-foot span { font:400 11px/15px "Segoe UI",sans-serif; color:#64748b; white-space:nowrap; }
 .guide-foot a:is(:hover,:focus-visible) { color:#27374f; background:#edf1f6; }
+.guide-foot a:focus-visible { outline:2px solid #5b8bd9; }
+.guide-foot .expand-guide { width:28px; height:28px; }
 @media (min-width:741px) {
-  .side { padding-bottom:66px; scroll-padding-bottom:66px; }
+  .guide-foot .expand-guide { position:fixed; left:calc(var(--side-w) - 42px); top:28px; }
+}
+@media (min-width:741px) {
+  .side { padding-bottom:96px; scroll-padding-bottom:96px; }
   .guide-foot { position:fixed; z-index:3; left:0; bottom:0; width:var(--side-w); border-right:1px solid #eceef2; }
 }
 @media (max-width:740px) {
   .guide-foot { margin-top:8px; }
+}
+#workbench-back:not([hidden]) {
+  display:flex; align-items:center; gap:8px; background:transparent; border:0;
+  padding:8px 10px; color:#475569; border-radius:8px; font-weight:500;
+}
+#workbench-back:hover { background:#e8edf4; color:#1e293b; }
+@media (min-width:741px) {
+  .side { display:flex; flex-direction:column; overflow:hidden; padding-bottom:88px; }
+  .side .brand { flex:none; padding-bottom:10px; }
+  #workbench-back { flex:none; margin-bottom:8px; }
+  .side .nav { overflow:auto; scrollbar-width:thin; padding-bottom:12px; }
+}
+@media (max-width:740px) {
+  body.embedded-guide .side { display:block; position:static; height:auto; padding:8px 12px 0; }
+  body.embedded-guide .side :is(.brand,.nav) { display:none; }
 }
 </style>
 </head>
 <body>
 <aside class="side">
   <div class="brand"><img class="mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIj4NCjxjaXJjbGUgY3g9IjUuNSIgY3k9IjI2IiByPSIyLjUiIGZpbGw9IiMyYzNhNTEiLz4NCjxjaXJjbGUgY3g9IjEyLjUiIGN5PSIyNiIgcj0iMi41IiBmaWxsPSIjMmMzYTUxIi8+DQo8Y2lyY2xlIGN4PSIxOS41IiBjeT0iMjYiIHI9IjIuMyIgZmlsbD0iIzY0NzQ4YiIvPg0KPGNpcmNsZSBjeD0iNS41IiBjeT0iMTkiIHI9IjIuNSIgZmlsbD0iIzJjM2E1MSIvPg0KPGNpcmNsZSBjeD0iMTIuNSIgY3k9IjE5IiByPSIyLjMiIGZpbGw9IiM2NDc0OGIiLz4NCjxjaXJjbGUgY3g9IjE5LjUiIGN5PSIxOSIgcj0iMiIgZmlsbD0iI2EzYWZjMCIvPg0KPGNpcmNsZSBjeD0iNS41IiBjeT0iMTIiIHI9IjIuMyIgZmlsbD0iIzY0NzQ4YiIvPg0KPGNpcmNsZSBjeD0iMTIuNSIgY3k9IjEyIiByPSIyIiBmaWxsPSIjYTNhZmMwIi8+DQo8Y2lyY2xlIGN4PSIyNC42IiBjeT0iOC40IiByPSIxLjkiIGZpbGw9IiM1YjhiZDkiLz4NCjxjaXJjbGUgY3g9IjI5LjIiIGN5PSIzLjYiIHI9IjEuMjUiIGZpbGw9IiM1YjhiZDkiIGZpbGwtb3BhY2l0eT0iLjY1Ii8+DQo8L3N2Zz4NCg==" alt=""><div><b>观讯引擎</b><small>操作说明书</small></div></div>
+  <button id="workbench-back" type="button" hidden>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    返回工作台
+  </button>
   <nav class="nav" id="nav"></nav>
 </aside>
 <main>
@@ -237,10 +266,18 @@ body.playing #player{display:block}
 </section>
 </main>
 <footer class="guide-foot">
+  <a class="author-link" href="https://github.com/lu666by" target="_blank" rel="noopener noreferrer" title="GitHub · lu666by">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="7" r="4.25"/><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/>
+    </svg>
+    <strong>主作者</strong>
+    <span>lu666by</span>
+  </a>
   <a class="repo-link" href="https://github.com/lu666by/guanxun-engine" target="_blank" rel="noopener noreferrer" title="GitHub · lu666by/guanxun-engine">
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M9 22v-3.4c0-1 .1-1.6.7-2.2C6.4 16 3 14.8 3 9.7c0-1.5.5-2.7 1.4-3.7-.4-1.2-.4-2.5.1-4 1.4 0 3.1.9 4.1 1.6a15 15 0 0 1 6.8 0C16.4 2.9 18.1 2 19.5 2c.5 1.5.5 2.8.1 4 .9 1 1.4 2.2 1.4 3.7 0 5.1-3.4 6.3-6.7 6.7.6.6.7 1.5.7 2.5V22M9 19c-4.5 1.4-4.5-2-7-2.5"/>
     </svg>
+    <strong>开源仓库</strong>
     <span>guanxun-engine</span>
   </a>
   <a class="expand-guide" href="#" target="_blank" rel="noopener noreferrer" aria-label="在新窗口打开手册" title="在新窗口打开手册" hidden>
@@ -249,6 +286,10 @@ body.playing #player{display:block}
 </footer>
 <script>
 if (window.top !== window) {
+  document.body.classList.add('embedded-guide');
+  const workbenchBack = document.getElementById('workbench-back');
+  workbenchBack.hidden = false;
+  workbenchBack.addEventListener('click', () => parent.postMessage('guanxun:close-guide', location.origin));
   const expandGuide = document.querySelector('.expand-guide');
   expandGuide.hidden = false;
   expandGuide.href = location.href;

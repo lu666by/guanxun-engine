@@ -52,7 +52,14 @@ const runningActionRow = document.querySelector('.running-action-row');
 // so narration cannot continue in the background.
 const manualHost = document.getElementById('user-help-section');
 const manualFrame = document.getElementById('workspace-manual');
+let manualReturnId = 'user-home-section';
 if (manualHost && manualFrame) {
+  window.addEventListener('message', (event) => {
+    if (event.origin !== location.origin || event.source !== manualFrame.contentWindow ||
+        event.data !== 'guanxun:close-guide' || manualHost.hidden) return;
+    showUserModule(manualReturnId, { instant: true });
+    document.getElementById('workspace-help')?.focus({ preventScroll: true });
+  });
   const syncManual = () => {
     if (!manualHost.hidden && manualHost.classList.contains('is-active')) {
       if (!manualFrame.hasAttribute('src')) manualFrame.src = manualFrame.dataset.src;
@@ -14815,6 +14822,9 @@ function showUserModule(targetId, options = {}) {
     : (requestedTarget || document.getElementById(defaultUserModuleId));
   if (!target || !target.matches('[data-user-module]')) return;
   const currentActiveBeforeSwitch = document.querySelector('[data-user-module].is-active');
+  if (target === manualHost && currentActiveBeforeSwitch && currentActiveBeforeSwitch !== target) {
+    manualReturnId = currentActiveBeforeSwitch.id;
+  }
   const shouldSaveCreateDraftAfterSwitch = (
     currentActiveBeforeSwitch
     && isCreateConfigModuleId(currentActiveBeforeSwitch.id)
